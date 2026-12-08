@@ -190,6 +190,10 @@ func (db *DB) Begin(opts ...*sql.TxOptions) *DB {
 }
 
 func (db *DB) Commit() *DB {
+	//句柄上残留的是事务里最后一条语句的错误：闭包已经成功返回，说明它被处理过或被有意忽略。
+	//gorm 的 AddError 不会覆盖已有的 Error，不清掉的话提交成功也会被报告成那条语句的错误
+	db.orm.Error = nil
+
 	db.orm = db.orm.Commit()
 	return db
 }
