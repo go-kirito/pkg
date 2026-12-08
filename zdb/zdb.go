@@ -126,5 +126,5 @@ func AutoMigrate() {
 }
 
 func Expr(expr string, args ...interface{}) clause.Expr {
-	return gorm.Expr(expr, args)
+	return gorm.Expr(expr, args...)
 }

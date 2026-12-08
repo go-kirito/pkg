@@ -157,3 +157,24 @@ func TestTransaction_RollbackWhenFnReturnsError(t *testing.T) {
 		t.Fatalf("事务应已回滚，实际行数 %d", n)
 	}
 }
+
+// Expr 的零参、单占位符、多占位符三种形态都能用
+func TestExpr_SupportsZeroSingleAndMultipleArgs(t *testing.T) {
+	engine := openTestDB(t)
+
+	if err := engine.Exec("INSERT INTO "+testTable+" (id, v) VALUES (8, 1)").Error; err != nil {
+		t.Fatalf("准备数据失败: %v", err)
+	}
+
+	ctx := context.Background()
+	zero := NewOrm(ctx).Table(testTable).Where("id = ?", 8).UpdateColumn("v", Expr("IF(1 = 1, 10, v)")).Error()
+	single := NewOrm(ctx).Table(testTable).Where("id = ?", 8).UpdateColumn("v", Expr("v + ?", 1)).Error()
+	multi := NewOrm(ctx).Table(testTable).Where("id = ?", 8).UpdateColumn("v", Expr("v + ? * ?", 2, 3)).Error()
+
+	if zero != nil || single != nil || multi != nil {
+		t.Fatalf("Expr 三种形态都应可用：zero=%v single=%v multi=%v", zero, single, multi)
+	}
+	if v := readValue(t, engine, 8); v != 17 {
+		t.Fatalf("10 + 1 + 2*3 = 17，实际 %d", v)
+	}
+}
