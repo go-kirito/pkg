@@ -21,7 +21,7 @@ const testTable = "zdb_txn_test_tmp"
 
 type testRow struct {
 	ID int64 `gorm:"column:id;primaryKey"` // 主键
-	V  int64 `gorm:"column:v"`              // 数值列
+	V  int64 `gorm:"column:v"`             // 数值列
 }
 
 func (testRow) TableName() string { return testTable }
@@ -94,7 +94,7 @@ func TestTransaction_CommitIgnoresHandledStatementError(t *testing.T) {
 	engine := openTestDB(t)
 
 	_, err := Transaction(context.Background(), func(ctx context.Context) (interface{}, error) {
-		if e := NewOrm(ctx).Exec("INSERT INTO "+testTable+" (id, v) VALUES (1, 1)").Error(); e != nil {
+		if e := NewOrm(ctx).Exec("INSERT INTO " + testTable + " (id, v) VALUES (1, 1)").Error(); e != nil {
 			return nil, e
 		}
 		var row testRow
@@ -118,16 +118,16 @@ func TestTransaction_CommitIgnoresHandledStatementError(t *testing.T) {
 func TestTransaction_UncheckedStatementErrorIsNotReportedByCommit(t *testing.T) {
 	engine := openTestDB(t)
 
-	if err := engine.Exec("INSERT INTO "+testTable+" (id, v) VALUES (9, 9)").Error; err != nil {
+	if err := engine.Exec("INSERT INTO " + testTable + " (id, v) VALUES (9, 9)").Error; err != nil {
 		t.Fatalf("准备数据失败: %v", err)
 	}
 
 	_, err := Transaction(context.Background(), func(ctx context.Context) (interface{}, error) {
-		if e := NewOrm(ctx).Exec("UPDATE "+testTable+" SET v = 10 WHERE id = 9").Error(); e != nil {
+		if e := NewOrm(ctx).Exec("UPDATE " + testTable + " SET v = 10 WHERE id = 9").Error(); e != nil {
 			return nil, e
 		}
 		// 重复主键：这条语句会失败，但错误没被检查
-		_ = NewOrm(ctx).Exec("INSERT INTO "+testTable+" (id, v) VALUES (9, 9)")
+		_ = NewOrm(ctx).Exec("INSERT INTO " + testTable + " (id, v) VALUES (9, 9)")
 		return nil, nil
 	})
 
@@ -144,7 +144,7 @@ func TestTransaction_RollbackWhenFnReturnsError(t *testing.T) {
 	engine := openTestDB(t)
 
 	_, err := Transaction(context.Background(), func(ctx context.Context) (interface{}, error) {
-		if e := NewOrm(ctx).Exec("INSERT INTO "+testTable+" (id, v) VALUES (2, 2)").Error(); e != nil {
+		if e := NewOrm(ctx).Exec("INSERT INTO " + testTable + " (id, v) VALUES (2, 2)").Error(); e != nil {
 			return nil, e
 		}
 		return nil, errors.New("boom")
@@ -162,7 +162,7 @@ func TestTransaction_RollbackWhenFnReturnsError(t *testing.T) {
 func TestExpr_SupportsZeroSingleAndMultipleArgs(t *testing.T) {
 	engine := openTestDB(t)
 
-	if err := engine.Exec("INSERT INTO "+testTable+" (id, v) VALUES (8, 1)").Error; err != nil {
+	if err := engine.Exec("INSERT INTO " + testTable + " (id, v) VALUES (8, 1)").Error; err != nil {
 		t.Fatalf("准备数据失败: %v", err)
 	}
 
