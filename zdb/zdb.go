@@ -62,8 +62,8 @@ func NewOrm(ctx context.Context, dbName ...string) (db *DB) {
 	db = tm.getDB(name, txId)
 
 	if db != nil {
-		db.orm = db.orm.Session(&gorm.Session{NewDB: true})
-		db.orm.Error = nil
+		//事务里的下一条语句从干净的状态开始：条件不继承，上一条语句的错误不残留
+		db.reset()
 		return db
 	}
 
