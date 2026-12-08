@@ -51,6 +51,10 @@ func NewOrm(ctx context.Context, dbName ...string) (db *DB) {
 		if db == nil {
 			zlog.Panicf("数据库 `%s` 连接不存在", name)
 		}
+
+		//语句带调用方的 ctx：超时或取消会让 SQL 失败
+		db.orm = db.orm.WithContext(ctx)
+
 		return
 	}
 
@@ -76,8 +80,17 @@ func NewOrm(ctx context.Context, dbName ...string) (db *DB) {
 
 	opts := tc.getSQLOpts()
 
-	if err := db.Begin(opts...).Error(); err != nil {
-		zlog.Panic("开启事务失败:" + err.Error())
+	//事务绑定开启它的 ctx：ctx 超时或取消时，database/sql 会回滚事务，提交也会失败
+	tx := db.orm.WithContext(tc.getContext()).Begin(opts...)
+	db.orm = tx
+
+	if tx.Error != nil {
+		if ctxDone(tc.getContext()) {
+			//ctx 已经结束：不 panic，让后面的语句通过 Error() 把原因报出去
+			return
+		}
+
+		zlog.Panic("开启事务失败:" + tx.Error.Error())
 	}
 
 	tm.addDB(name, txId, db)
@@ -127,4 +140,18 @@ func AutoMigrate() {
 
 func Expr(expr string, args ...interface{}) clause.Expr {
 	return gorm.Expr(expr, args...)
+}
+
+// ctxDone ctx 是否已经超时或取消（nil 视为未结束）
+func ctxDone(ctx context.Context) bool {
+	if ctx == nil {
+		return false
+	}
+
+	select {
+	case <-ctx.Done():
+		return true
+	default:
+		return false
+	}
 }
